@@ -1,26 +1,207 @@
-🏆 HET GROTE TOERNOOI
-SJOELKAMPIOEN
-16 deelnemers · 3 speelrondes · 1 sjoelbak
-16
-SPELERS
-3
-RONDES
-0/48
-SCORES INGEVULD
-Scores
-Klassement
-Deelnemers
-Score invoeren
-Selecteer de speler en ronde. Vul de behaalde score in en sla deze op.
-Speelronde
-Ronde 1
-Ronde 2
-Ronde 3
-Deelnemer
-Nog niet ingevuld
-Behaalde punten (0–148)
-Score opslaan
 
-Scores van deze ronde
 
-Je gegevens worden lokaal op dit apparaat bewaard.
+<!doctype html>
+
+<html lang="nl">
+
+<head>
+
+<meta charset="utf-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="theme-color" content="#123c2d">
+
+<link rel="manifest" href="manifest.json">
+
+<title>Het Grote Sjoelkampioenschap</title>
+
+<style>
+
+:root{--green:#123c2d;--gold:#e5bd58;--paper:#f6f4ed}
+
+*{box-sizing:border-box}
+
+body{margin:0;background:var(--paper);color:#17231d;font:16px system-ui,sans-serif}
+
+header{background:var(--green);color:white;text-align:center;padding:25px 15px;border-bottom:5px solid var(--gold)}
+
+h1{font-size:26px;margin:0 0 8px}
+
+main{max-width:750px;margin:auto;padding:15px}
+
+.panel{background:white;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 9px #0001}
+
+h2{color:var(--green);font-size:20px}
+
+button{font:inherit;padding:10px 14px;border:0;border-radius:9px;cursor:pointer}
+
+.primary{background:var(--green);color:white}
+
+.danger{background:#fff0ee;color:#a33}
+
+input,select{font:inherit;padding:10px;border:1px solid #bbc8bd;border-radius:8px;width:100%;margin:5px 0 12px}
+
+nav{display:flex;gap:8px;margin:12px 0}
+
+.tab{background:#e3e9e3;color:var(--green);font-weight:bold}
+
+.tab.active{background:var(--green);color:white}
+
+.hidden{display:none}
+
+.player{display:flex;gap:8px;align-items:center;margin:8px 0}
+
+.player input{flex:1;margin:0}
+
+table{width:100%;border-collapse:collapse}
+
+td,th{text-align:left;padding:9px;border-bottom:1px solid #ddd}
+
+.num{text-align:right}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>🏆 Het Grote Sjoelkampioenschap</h1>
+
+Gezellig spelen · eerlijk scoren · kampioen worden
+
+</header>
+
+<main>
+
+<div class="panel">
+
+<b id="count">16</b> deelnemers · 3 speelrondes
+
+</div>
+
+<nav>
+
+<button class="tab active" data-tab="scores">Scores</button>
+
+<button class="tab" data-tab="ranking">Klassement</button>
+
+<button class="tab" data-tab="players">Deelnemers</button>
+
+</nav>
+
+<section id="scores" class="panel">
+
+<h2>Score invoeren</h2>
+
+<label>Speelronde</label>
+
+<select id="round"><option value="0">Ronde 1</option><option value="1">Ronde 2</option><option value="2">Ronde 3</option></select>
+
+<label>Deelnemer</label>
+
+<select id="person"></select>
+
+<label>Score (0–148)</label>
+
+<input id="points" type="number" min="0" max="148" inputmode="numeric">
+
+<button class="primary" id="save">Score opslaan</button>
+
+<button id="clear">Score wissen</button>
+
+<p id="status"></p>
+
+</section>
+
+<section id="ranking" class="panel hidden">
+
+<h2>🏅 Klassement</h2>
+
+<table><thead><tr><th>#</th><th>Naam</th><th class="num">R1</th><th class="num">R2</th><th class="num">R3</th><th class="num">Totaal</th></tr></thead><tbody id="rank"></tbody></table>
+
+</section>
+
+<section id="players" class="panel hidden">
+
+<h2>Deelnemers beheren</h2>
+
+<label>Nieuwe deelnemer</label>
+
+<input id="newName" placeholder="Naam">
+
+<button class="primary" id="add">Deelnemer toevoegen</button>
+
+<div id="list"></div>
+
+</section>
+
+</main>
+
+<script>
+
+const KEY='sjoelkampioen-v1';
+
+let data={names:Array.from({length:16},(_,i)=>'Deelnemer '+(i+1)),scores:[{},{},{}]};
+
+try{let old=JSON.parse(localStorage.getItem(KEY));if(old&&Array.isArray(old.names)&&Array.isArray(old.scores)){data.names=old.names;data.scores=[0,1,2].map(i=>old.scores[i]||{})}}catch(e){}
+
+const el=id=>document.getElementById(id);
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function store(){localStorage.setItem(KEY,JSON.stringify(data))}
+
+function refresh(){
+
+let chosen=el('person').value;
+
+el('count').textContent=data.names.length;
+
+el('person').innerHTML=data.names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+
+if(data.names.includes(chosen))el('person').value=chosen;
+
+loadScore();renderPlayers();renderRank();
+
+}
+
+function loadScore(){let n=el('person').value,r=+el('round').value;el('points').value=data.scores[r][n]??'';el('status').textContent=n?(data.scores[r][n]!==undefined?'Score opgeslagen.':'Nog geen score ingevuld.'):'Voeg eerst een deelnemer toe.'}
+
+function renderPlayers(){
+
+el('list').innerHTML=data.names.map((n,i)=>`<div class="player"><input data-edit="${i}" value="${esc(n)}"><button class="danger" data-del="${i}">Verwijder</button></div>`).join('');
+
+el('list').querySelectorAll('[data-edit]').forEach(x=>x.onchange=()=>{let i=+x.dataset.edit,old=data.names[i],v=x.value.trim();if(!v||data.names.some((n,j)=>j!==i&&n.toLowerCase()===v.toLowerCase())){alert('Ongeldige of dubbele naam');x.value=old;return}data.names[i]=v;data.scores.forEach(r=>{if(old in r){r[v]=r[old];delete r[old]}});store();refresh()});
+
+el('list').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{let i=+x.dataset.del,n=data.names[i];if(confirm(n+' verwijderen inclusief scores?')){data.names.splice(i,1);data.scores.forEach(r=>delete r[n]);store();refresh()}});
+
+}
+
+function renderRank(){
+
+let rows=data.names.map(n=>({n,s:data.scores.map(r=>r[n]??'–'),t:data.scores.reduce((a,r)=>a+(Number(r[n])||0),0)})).sort((a,b)=>b.t-a.t);
+
+el('rank').innerHTML=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td>${r.s.map(v=>`<td class="num">${v}</td>`).join('')}<td class="num"><b>${r.t}</b></td></tr>`).join('');
+
+}
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['scores','ranking','players'].forEach(id=>el(id).classList.toggle('hidden',id!==b.dataset.tab))});
+
+el('round').onchange=loadScore;el('person').onchange=loadScore;
+
+el('save').onclick=()=>{let n=el('person').value,v=el('points').value,r=+el('round').value;if(!n||v===''||!Number.isInteger(+v)||+v<0||+v>148){alert('Vul een score van 0 t/m 148 in.');return}data.scores[r][n]=+v;store();refresh();el('status').textContent='Score opgeslagen!'};
+
+el('clear').onclick=()=>{let n=el('person').value;delete data.scores[+el('round').value][n];store();refresh()};
+
+el('add').onclick=()=>{let n=el('newName').value.trim();if(!n)return alert('Vul een naam in.');if(data.names.some(x=>x.toLowerCase()===n.toLowerCase()))return alert('Deze naam bestaat al.');if(data.names.length>=100)return alert('Maximaal 100 deelnemers.');data.names.push(n);el('newName').value='';store();refresh();el('person').value=n;loadScore()};
+
+refresh();
+
+</script>
+
+</body>
+
+</html>
