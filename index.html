@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173d32"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sjoelkampioen">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Sjoelkampioen</title>
+<style>
+:root{--green:#173d32;--gold:#e8c66a;--bg:#f4f6f3;--ink:#17251f;--muted:#66736c;--line:#dce4de}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--green);color:white;padding:22px 18px 18px;padding-top:calc(22px + env(safe-area-inset-top));}
+h1{font-size:27px;margin:5px 0;color:var(--gold);letter-spacing:.5px}header p{margin:0;color:#dce8df;font-size:13px}
+.stats{display:flex;gap:12px;margin-top:18px}.stat{flex:1;background:#ffffff18;border-radius:12px;padding:10px}.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:#dce8df}
+nav{display:flex;gap:7px;padding:12px;background:white;position:sticky;top:0;z-index:2;box-shadow:0 2px 8px #0000000a}
+nav button{flex:1;border:0;border-radius:9px;padding:11px 5px;background:#edf1ed;color:var(--green);font-weight:700;font-size:13px}
+nav button.active{background:var(--green);color:white}
+main{padding:15px;max-width:620px;margin:auto}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 3px 12px #163d3210}
+h2{font-size:19px;margin:0 0 12px}.hint{color:var(--muted);font-size:13px;line-height:1.45}
+label{font-size:13px;font-weight:700;display:block;margin:12px 0 6px}
+select,input{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;background:white;color:var(--ink)}
+.rounds{display:flex;gap:7px}.rounds button{flex:1;border:1px solid var(--line);background:white;border-radius:9px;padding:11px 4px;font-weight:700;color:var(--green)}.rounds button.active{background:var(--green);color:white}
+.primary{width:100%;border:0;background:var(--green);color:white;border-radius:11px;padding:14px;font-weight:800;font-size:16px;margin-top:13px}
+.scorebig{text-align:center;font-size:28px;font-weight:800;color:var(--green);padding:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}th:last-child,td:last-child{text-align:right}
+.rank{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line)}.rank .medal{font-size:22px;width:28px}.rank .name{flex:1;font-weight:700}.rank small{display:block;color:var(--muted);font-weight:400}.rank strong{font-size:19px}
+.playerrow{display:flex;align-items:center;gap:8px;margin:8px 0}.playerrow em{font-style:normal;width:24px;color:var(--muted);font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:12px 20px calc(22px + env(safe-area-inset-bottom))}
+.danger{background:#fff4f1;color:#9a3827;border:1px solid #f0d2cb;border-radius:10px;padding:11px;width:100%;margin-top:8px}
+</style></head>
+<body>
+<header><div style="font-size:12px;letter-spacing:2px">🏆 HET GROTE TOERNOOI</div><h1>SJOELKAMPIOEN</h1><p>16 deelnemers · 3 speelrondes · 1 sjoelbak</p>
+<div class="stats"><div class="stat"><b id="playersStat">16</b><span>SPELERS</span></div><div class="stat"><b>3</b><span>RONDES</span></div><div class="stat"><b id="progressStat">0/48</b><span>SCORES INGEVULD</span></div></div></header>
+<nav><button class="active" data-tab="score">Scores</button><button data-tab="ranking">Klassement</button><button data-tab="players">Deelnemers</button></nav>
+<main>
+<section id="score" class="view">
+<div class="panel"><h2>Score invoeren</h2><div class="hint">Selecteer de speler en ronde. Vul de behaalde score in en sla deze op.</div>
+<label>Speelronde</label><div class="rounds" id="roundButtons"><button class="active" data-round="0">Ronde 1</button><button data-round="1">Ronde 2</button><button data-round="2">Ronde 3</button></div>
+<label for="playerSelect">Deelnemer</label><select id="playerSelect"></select>
+<div class="scorebig" id="currentScore">Nog niet ingevuld</div>
+<label for="points">Behaalde punten (0–148)</label><input id="points" type="number" inputmode="numeric" min="0" max="148" placeholder="Bijvoorbeeld 112">
+<button class="primary" id="saveScore">Score opslaan</button><p class="hint" id="saveMessage" aria-live="polite"></p></div>
+<div class="panel"><h2>Scores van deze ronde</h2><div id="roundTable"></div></div></section>
+<section id="ranking" class="view" hidden><div class="panel"><h2>🏆 Tussenstand</h2><p class="hint">Hoogste totaalscore staat bovenaan. Niet ingevulde rondes tellen nog niet mee.</p><div id="rankingList"></div></div><div class="panel"><h2>Uitslag delen</h2><button class="primary" id="shareResult">Kopieer uitslag</button><p class="hint" id="shareMessage"></p></div></section>
+<section id="players" class="view" hidden><div class="panel"><h2>Deelnemers beheren</h2><p class="hint">Pas de namen aan. Scores blijven aan de betreffende deelnemer gekoppeld.</p><div id="playerInputs"></div><button class="primary" id="saveNames">Namen opslaan</button><button class="danger" id="reset">Wis alle scores en herstel deelnemers</button></div></section>
+</main><footer>Je gegevens worden lokaal op dit apparaat bewaard.</footer>
+<script>
+const defaults=Array.from({length:16},(_,i)=>'Speler '+(i+1));
+let data=JSON.parse(localStorage.getItem('sjoelkampioen-v1')||'null')||{names:defaults,scores:Array.from({length:16},()=>[null,null,null])};
+let round=0,player=0;
+function persist(){localStorage.setItem('sjoelkampioen-v1',JSON.stringify(data));render()}
+function total(i){return data.scores[i].reduce((s,v)=>s+(v??0),0)}
+function count(){return data.scores.flat().filter(v=>v!==null).length}
+function render(){
+ document.getElementById('playersStat').textContent=data.names.length;
+ document.getElementById('progressStat').textContent=count()+'/48';
+ const sel=document.getElementById('playerSelect');sel.innerHTML=data.names.map((n,i)=>`<option value="${i}">${esc(n||'Speler '+(i+1))}</option>`).join('');sel.value=player;
+ document.querySelectorAll('[data-round]').forEach(b=>b.classList.toggle('active',+b.dataset.round===round));
+ const val=data.scores[player][round];document.getElementById('currentScore').textContent=val===null?'Nog niet ingevuld':val+' punten';
+ document.getElementById('points').value=val===null?'':val;
+ document.getElementById('roundTable').innerHTML='<table><thead><tr><th>Deelnemer</th><th>Punten</th></tr></thead><tbody>'+data.names.map((n,i)=>`<tr><td>${esc(n)}</td><td>${data.scores[i][round]===null?'—':data.scores[i][round]}</td></tr>`).join('')+'</tbody></table>';
+ const order=data.names.map((name,i)=>({name,i,total:total(i),played:data.scores[i].filter(v=>v!==null).length})).sort((a,b)=>b.total-a.total||a.i-b.i);
+ document.getElementById('rankingList').innerHTML=order.map((p,j)=>`<div class="rank"><span class="medal">${['🥇','🥈','🥉'][j]||((j+1)+'.')}</span><span class="name">${esc(p.name)}<small>${p.played}/3 rondes gespeeld</small></span><strong>${p.total}</strong></div>`).join('');
+ document.getElementById('playerInputs').innerHTML=data.names.map((n,i)=>`<div class="playerrow"><em>${i+1}.</em><input aria-label="Naam speler ${i+1}" data-name="${i}" value="${escAttr(n)}"></div>`).join('');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function escAttr(s){return esc(s)}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.hidden=x.id!==b.dataset.tab)}));
+document.querySelectorAll('[data-round]').forEach(b=>b.addEventListener('click',()=>{round=+b.dataset.round;document.getElementById('saveMessage').textContent='';render()}));
+document.getElementById('playerSelect').addEventListener('change',e=>{player=+e.target.value;document.getElementById('saveMessage').textContent='';render()});
+document.getElementById('saveScore').addEventListener('click',()=>{const v=Number(document.getElementById('points').value);if(document.getElementById('points').value.trim()===''||!Number.isInteger(v)||v<0||v>148){alert('Vul een heel getal van 0 t/m 148 in.');return}data.scores[player][round]=v;persist();document.getElementById('saveMessage').textContent='✓ Score opgeslagen.'});
+document.getElementById('saveNames').addEventListener('click',()=>{document.querySelectorAll('[data-name]').forEach(el=>data.names[+el.dataset.name]=el.value.trim()||'Speler '+(+el.dataset.name+1));persist();alert('Deelnemersnamen opgeslagen.')});
+document.getElementById('reset').addEventListener('click',()=>{if(confirm('Weet je zeker dat je alle scores en namen wilt wissen?')){data={names:[...defaults],scores:Array.from({length:16},()=>[null,null,null])};player=0;round=0;persist()}});
+document.getElementById('shareResult').addEventListener('click',async()=>{const order=data.names.map((name,i)=>({name,total:total(i)})).sort((a,b)=>b.total-a.total);const txt='SJOELKAMPIOEN – EINDSTAND\\n'+order.map((p,i)=>(i+1)+'. '+p.name+' – '+p.total+' punten').join('\\n');try{await navigator.clipboard.writeText(txt);document.getElementById('shareMessage').textContent='Uitslag gekopieerd.'}catch(e){document.getElementById('shareMessage').textContent=txt}});
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js');
+</script></body></html>
